@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  mineru:
+    build: ./mineru
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s # Give some time for magic-pdf to load models
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    volumes:
+      - ./sample_pdfs:/app/sample_pdfs
+      - ./frontend/src:/app/frontend/src
+    depends_on:
+      - mineru
+    environment:
+      - MINERU_ENDPOINT=http://mineru:8000/extract
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+
